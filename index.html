@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en" data-theme="ocean" data-mode="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1622">
+  <meta name="color-scheme" content="light dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sokoban">
+  <meta name="description" content="Modern Sokoban: a fan-made box-pushing puzzle game.">
+  <title>Modern Sokoban</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <script>
+    /* Apply the saved theme before first paint so there is no flash. */
+    (function () {
+      try {
+        var s = JSON.parse(localStorage.getItem('modern-sokoban.v1.settings') || '{}');
+        var mode = s.mode || 'system';
+        if (mode === 'system') {
+          mode = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+        }
+        document.documentElement.setAttribute('data-mode', mode);
+        document.documentElement.setAttribute('data-theme', s.theme || 'ocean');
+      } catch (e) { /* ignore */ }
+    })();
+  </script>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- Icon sprite -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="lg-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" style="stop-color:var(--accent)"/>
+      <stop offset="1" style="stop-color:var(--accent2)"/>
+    </linearGradient>
+  </defs>
+  <symbol id="i-logo" viewBox="0 0 96 96">
+    <rect width="96" height="96" rx="24" fill="url(#lg-bg)"/>
+    <rect x="18" y="16" width="44" height="44" rx="9" fill="#f2a541" stroke="#a96a1c" stroke-width="4"/>
+    <path d="M26 24 54 52M54 24 26 52" stroke="#a96a1c" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+    <circle cx="68" cy="68" r="12" fill="none" stroke="#fff" stroke-width="5"/>
+    <circle cx="68" cy="68" r="4" fill="#fff"/>
+  </symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><polygon points="6 3 20 12 6 21" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-continue" viewBox="0 0 24 24"><polygon points="5 4 15 12 5 20" fill="currentColor" stroke="none"/><rect x="17" y="4" width="3" height="16" rx="1.2" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></symbol>
+  <symbol id="i-restart" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></symbol>
+  <symbol id="i-stats" viewBox="0 0 24 24"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></symbol>
+  <symbol id="i-help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" fill="currentColor"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></symbol>
+  <symbol id="i-up" viewBox="0 0 24 24"><polyline points="18 15 12 9 6 15"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></symbol>
+  <symbol id="i-left" viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></symbol>
+</svg>
+
+<div id="app">
+
+  <!-- SPLASH -->
+  <section id="screen-splash" class="screen splash active" aria-label="Loading">
+    <div class="splash-inner">
+      <svg class="logo logo-splash"><use href="#i-logo"/></svg>
+      <h1 class="title">Modern Sokoban</h1>
+      <p class="tagline">Push. Plan. Solve.</p>
+      <div class="loader"><i></i></div>
+    </div>
+    <p class="skip">Tap to continue</p>
+  </section>
+
+  <!-- MAIN MENU -->
+  <section id="screen-menu" class="screen menu" aria-label="Main menu">
+    <div class="menu-inner">
+      <svg class="logo logo-menu"><use href="#i-logo"/></svg>
+      <h1 class="title">Modern Sokoban</h1>
+      <p class="tagline">Push. Plan. Solve.</p>
+
+      <nav class="menu-list">
+        <button class="menu-btn primary" id="btn-continue" data-action="continue" hidden style="--i:0">
+          <svg class="ico"><use href="#i-continue"/></svg>
+          <span class="mb-text"><b>Continue</b><small id="continue-info"></small></span>
+        </button>
+        <button class="menu-btn primary" data-action="play" style="--i:1">
+          <svg class="ico"><use href="#i-play"/></svg>
+          <span class="mb-text"><b>Play</b></span>
+        </button>
+        <button class="menu-btn" data-action="howto" style="--i:2">
+          <svg class="ico"><use href="#i-help"/></svg>
+          <span class="mb-text"><b>How to Play</b></span>
+        </button>
+        <button class="menu-btn" data-action="stats" style="--i:3">
+          <svg class="ico"><use href="#i-stats"/></svg>
+          <span class="mb-text"><b>Statistics</b></span>
+        </button>
+        <button class="menu-btn" data-action="settings" style="--i:4">
+          <svg class="ico"><use href="#i-settings"/></svg>
+          <span class="mb-text"><b>Settings</b></span>
+        </button>
+        <button class="menu-btn" data-action="about" style="--i:5">
+          <svg class="ico"><use href="#i-info"/></svg>
+          <span class="mb-text"><b>About</b></span>
+        </button>
+      </nav>
+
+      <button class="btn ghost install" id="btn-install" data-action="install" hidden>
+        <svg class="ico"><use href="#i-download"/></svg> Install app
+      </button>
+    </div>
+  </section>
+
+  <!-- NEW GAME SETUP -->
+  <section id="screen-newgame" class="screen page" aria-label="New game">
+    <div class="wrap">
+      <header class="topbar">
+        <button class="icon-btn" data-action="back" aria-label="Back"><svg class="ico"><use href="#i-back"/></svg></button>
+        <h2>New Game</h2>
+      </header>
+
+      <div class="seg tabs" id="tier-tabs" role="tablist" aria-label="Difficulty">
+        <button role="tab" data-tier="Easy">Easy</button>
+        <button role="tab" data-tier="Medium">Medium</button>
+        <button role="tab" data-tier="Hard">Hard</button>
+      </div>
+
+      <div class="level-grid" id="level-grid"></div>
+
+      <div class="preview-card">
+        <canvas id="preview" width="240" height="170" aria-label="Level preview"></canvas>
+        <div class="preview-info">
+          <b id="preview-title">Level 1</b>
+          <span id="preview-meta"></span>
+          <span id="preview-best" class="muted"></span>
+        </div>
+      </div>
+
+      <button class="btn primary big" id="btn-start" data-action="start">
+        <svg class="ico"><use href="#i-play"/></svg> <span id="start-label">Start Level 1</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- GAME -->
+  <section id="screen-game" class="screen game" aria-label="Game">
+    <div class="game-top">
+      <button class="icon-btn" id="btn-pause" data-action="pause" aria-label="Pause"><svg class="ico"><use href="#i-pause"/></svg></button>
+      <div class="game-title">
+        <b id="hud-level">Level 1</b>
+        <small id="hud-sub">Easy · Par 11</small>
+      </div>
+      <div class="icon-btn spacer" aria-hidden="true"></div>
+    </div>
+
+    <div class="hud">
+      <div class="chip"><small>Moves</small><b id="hud-moves">0</b></div>
+      <div class="chip"><small>Pushes</small><b id="hud-pushes">0</b></div>
+      <div class="chip"><small>Boxes</small><b id="hud-boxes">0/0</b></div>
+      <div class="chip"><small>Time</small><b id="hud-time">0:00</b></div>
+    </div>
+
+    <div id="board-wrap"><div id="board" aria-label="Game board"></div></div>
+
+    <div class="game-bottom">
+      <div class="action-row">
+        <button class="btn ghost" data-action="undo" id="btn-undo"><svg class="ico"><use href="#i-undo"/></svg> Undo</button>
+        <button class="btn ghost" data-action="restart-ask" id="btn-restart"><svg class="ico"><use href="#i-restart"/></svg> Restart</button>
+      </div>
+      <div id="dpad" class="dpad" hidden>
+        <button class="dp up" data-dir="u" aria-label="Up"><svg class="ico"><use href="#i-up"/></svg></button>
+        <button class="dp left" data-dir="l" aria-label="Left"><svg class="ico"><use href="#i-left"/></svg></button>
+        <button class="dp right" data-dir="r" aria-label="Right"><svg class="ico"><use href="#i-right"/></svg></button>
+        <button class="dp down" data-dir="d" aria-label="Down"><svg class="ico"><use href="#i-down"/></svg></button>
+      </div>
+    </div>
+
+    <!-- Pause menu -->
+    <div id="pause-overlay" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Paused">
+      <div class="card">
+        <h2>Paused</h2>
+        <p class="muted" id="pause-info"></p>
+        <div class="stack">
+          <button class="btn primary" data-action="resume"><svg class="ico"><use href="#i-play"/></svg> Resume</button>
+          <button class="btn" data-action="restart-ask"><svg class="ico"><use href="#i-restart"/></svg> Restart</button>
+          <button class="btn" data-action="pause-settings"><svg class="ico"><use href="#i-settings"/></svg> Settings</button>
+          <button class="btn ghost" data-action="quit"><svg class="ico"><use href="#i-home"/></svg> Quit</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULT -->
+  <section id="screen-result" class="screen result" aria-label="Level complete">
+    <div class="wrap center">
+      <p class="eyebrow" id="res-tier">Easy</p>
+      <h2 id="res-title">Level Complete!</h2>
+      <div class="stars" id="res-stars" aria-label="Stars earned">
+        <svg class="ico star"><use href="#i-star"/></svg>
+        <svg class="ico star"><use href="#i-star"/></svg>
+        <svg class="ico star"><use href="#i-star"/></svg>
+      </div>
+      <span class="badge" id="res-badge" hidden>New best!</span>
+      <div class="result-grid">
+        <div class="chip"><small>Moves</small><b id="res-moves">0</b><em id="res-par">Par 0</em></div>
+        <div class="chip"><small>Pushes</small><b id="res-pushes">0</b></div>
+        <div class="chip"><small>Time</small><b id="res-time">0:00</b></div>
+      </div>
+      <p class="muted" id="res-note"></p>
+      <div class="stack">
+        <button class="btn primary big" id="btn-next" data-action="next"><svg class="ico"><use href="#i-next"/></svg> Next Level</button>
+        <button class="btn big" data-action="again"><svg class="ico"><use href="#i-restart"/></svg> Play again</button>
+        <button class="btn ghost" data-action="menu"><svg class="ico"><use href="#i-home"/></svg> Main menu</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW TO PLAY -->
+  <section id="screen-howto" class="screen page" aria-label="How to play">
+    <div class="wrap">
+      <header class="topbar">
+        <button class="icon-btn" data-action="back" aria-label="Back"><svg class="ico"><use href="#i-back"/></svg></button>
+        <h2>How to Play</h2>
+      </header>
+
+      <div class="panel">
+        <h3>The goal</h3>
+        <p>You are the warehouse keeper. Push every crate onto a glowing target spot. When all crates are on targets, the level is solved.</p>
+        <div class="legend">
+          <div><span class="lg lg-player"></span> You</div>
+          <div><span class="lg lg-box"></span> Crate</div>
+          <div><span class="lg lg-goal"></span> Target</div>
+          <div><span class="lg lg-done"></span> Crate on target</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>The rules</h3>
+        <ul>
+          <li>You can only <b>push</b> a crate, never pull it.</li>
+          <li>You can push <b>one crate</b> at a time. Two crates in a row will not move.</li>
+          <li>Crates cannot go through walls.</li>
+          <li>A crate pushed into a corner can never come back out. It gets a red outline: use <b>Undo</b>.</li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <h3>Controls</h3>
+        <ul>
+          <li><b>Phone:</b> swipe anywhere on the board, or turn on the on-screen D-pad in Settings.</li>
+          <li><b>Keyboard:</b> arrow keys or W A S D to move, Z to undo, R to restart, Esc to pause.</li>
+          <li>Plan ahead. Fewer moves means more stars: 3 stars for a near-perfect solution.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATISTICS -->
+  <section id="screen-stats" class="screen page" aria-label="Statistics">
+    <div class="wrap">
+      <header class="topbar">
+        <button class="icon-btn" data-action="back" aria-label="Back"><svg class="ico"><use href="#i-back"/></svg></button>
+        <h2>Statistics</h2>
+      </header>
+      <div class="stats-grid" id="stats-grid"></div>
+      <button class="btn ghost danger" data-action="reset-stats">Reset statistics</button>
+    </div>
+  </section>
+
+  <!-- SETTINGS -->
+  <section id="screen-settings" class="screen page" aria-label="Settings">
+    <div class="wrap">
+      <header class="topbar">
+        <button class="icon-btn" data-action="back" aria-label="Back"><svg class="ico"><use href="#i-back"/></svg></button>
+        <h2>Settings</h2>
+      </header>
+
+      <div class="panel">
+        <h3>Appearance</h3>
+        <div class="row stacked">
+          <span>Mode</span>
+          <div class="seg" data-seg="mode">
+            <button data-value="light">Light</button>
+            <button data-value="dark">Dark</button>
+            <button data-value="system">System</button>
+          </div>
+        </div>
+        <div class="row stacked">
+          <span>Theme</span>
+          <div class="swatches" data-seg="theme">
+            <button data-value="ocean" style="--s1:#1f8fff;--s2:#12c2b3" aria-label="Ocean theme"><i></i><em>Ocean</em></button>
+            <button data-value="sunset" style="--s1:#ff6a3d;--s2:#ff3d7f" aria-label="Sunset theme"><i></i><em>Sunset</em></button>
+            <button data-value="forest" style="--s1:#2f9e57;--s2:#9bcb3c" aria-label="Forest theme"><i></i><em>Forest</em></button>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>Sound</h3>
+        <label class="row"><span>Sound</span><span class="switch"><input type="checkbox" data-setting="sound"><i></i></span></label>
+        <label class="row"><span>Music</span><span class="switch"><input type="checkbox" data-setting="music"><i></i></span></label>
+        <label class="row stacked"><span>Music volume</span><input type="range" min="0" max="1" step="0.05" data-setting="musicVol"></label>
+        <label class="row stacked"><span>Effects volume</span><input type="range" min="0" max="1" step="0.05" data-setting="sfxVol"></label>
+        <label class="row"><span>Vibration</span><span class="switch"><input type="checkbox" data-setting="vibration"><i></i></span></label>
+      </div>
+
+      <div class="panel">
+        <h3>Gameplay</h3>
+        <label class="row"><span>On-screen D-pad</span><span class="switch"><input type="checkbox" data-setting="dpad"><i></i></span></label>
+        <label class="row"><span>Unlock all levels</span><span class="switch"><input type="checkbox" data-setting="unlockAll"><i></i></span></label>
+      </div>
+
+      <div class="panel">
+        <h3>Data</h3>
+        <p class="muted small">Settings, statistics, progress and your current game are saved on this device.</p>
+        <button class="btn ghost danger" data-action="reset-all">Erase all data</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section id="screen-about" class="screen page" aria-label="About">
+    <div class="wrap">
+      <header class="topbar">
+        <button class="icon-btn" data-action="back" aria-label="Back"><svg class="ico"><use href="#i-back"/></svg></button>
+        <h2>About</h2>
+      </header>
+
+      <div class="about-head">
+        <svg class="logo logo-about"><use href="#i-logo"/></svg>
+        <h3>Modern Sokoban</h3>
+        <span class="muted">Version 1.0.0</span>
+      </div>
+
+      <div class="panel">
+        <h3>The original game</h3>
+        <p>Sokoban (倉庫番, "warehouse keeper") is a classic puzzle game created by Hiroyuki Imabayashi in 1981 and first published in 1982 by Thinking Rabbit in Japan. You push crates around a warehouse and place each one on a target, planning every move because crates can only be pushed, never pulled.</p>
+        <p>This is an <b>unofficial, fan-made recreation</b> made for WebOS. It is not affiliated with or endorsed by the original creator or publisher. All levels here are original.</p>
+      </div>
+
+      <div class="panel">
+        <h3>Developer</h3>
+        <p><b>Tasmon Islam</b></p>
+        <p><a href="mailto:tasmon@outlook.com">tasmon@outlook.com</a></p>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- Confirm dialog -->
+<div id="modal" class="overlay modal" hidden role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="card">
+    <h2 id="modal-title">Are you sure?</h2>
+    <p class="muted" id="modal-text"></p>
+    <div class="stack row-stack">
+      <button class="btn ghost" id="modal-cancel">Cancel</button>
+      <button class="btn primary" id="modal-ok">OK</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+<noscript><p style="padding:24px;font-family:sans-serif">Modern Sokoban needs JavaScript to run.</p></noscript>
+
+<script src="js/levels.js"></script>
+<script src="js/storage.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/game.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
