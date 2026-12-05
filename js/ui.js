@@ -760,32 +760,34 @@
     return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
   }
 
+  /* True when the game runs inside another page (for example WebOS), where installing makes no sense. */
+  function isEmbedded() {
+    try { return window.self !== window.top; } catch (e) { return true; }
+  }
+
+  /* The Install button stays hidden unless the browser says the game can really be installed. */
   function bindInstall() {
-    if (!isStandalone()) $('btn-install').hidden = false;
+    var btn = $('btn-install');
+    btn.hidden = true;
+    if (isStandalone() || isEmbedded()) return;
     window.addEventListener('beforeinstallprompt', function (e) {
       e.preventDefault();
       deferredInstall = e;
+      btn.hidden = false;
     });
     window.addEventListener('appinstalled', function () {
       deferredInstall = null;
-      $('btn-install').hidden = true;
+      btn.hidden = true;
       toast('Installed. Enjoy!');
     });
   }
 
   function doInstall() {
-    if (deferredInstall) {
-      var p = deferredInstall;
-      deferredInstall = null;
-      p.prompt();
-      if (p.userChoice) {
-        p.userChoice.then(function (c) {
-          if (c && c.outcome === 'accepted') $('btn-install').hidden = true;
-        });
-      }
-    } else {
-      toast('Use your browser menu and choose "Install app" or "Add to Home Screen".', 4200);
-    }
+    if (!deferredInstall) { $('btn-install').hidden = true; return; }
+    var p = deferredInstall;
+    deferredInstall = null;
+    $('btn-install').hidden = true;
+    p.prompt();
   }
 
   /* ---------------- splash / lifecycle ---------------- */
